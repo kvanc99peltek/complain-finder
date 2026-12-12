@@ -20,7 +20,7 @@ const config = Object.freeze({
   },
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
-    model: process.env.OPENAI_MODEL || 'gpt-5.4-nano',
+    model: process.env.OPENAI_MODEL || 'gpt-6-luna',
   },
   telegram: {
     botToken: process.env.TELEGRAM_BOT_TOKEN,
@@ -43,6 +43,11 @@ const config = Object.freeze({
   excludeAuthors: (process.env.EXCLUDE_AUTHORS ?? 'kvnc99peltek,CleoPayments')
     .split(',')
     .map((handle) => handle.trim().replace(/^@/, ''))
+    .filter(Boolean),
+  // Keys from competitors.js to search on X; empty searches all. Each tweet read costs money.
+  searchBuckets: (process.env.SEARCH_BUCKETS || '')
+    .split(',')
+    .map((bucket) => bucket.trim())
     .filter(Boolean),
   pollIntervalMinutes: parseInt(process.env.POLL_INTERVAL_MINUTES || '30', 10),
   minSeverity: process.env.MIN_SEVERITY || 'medium',

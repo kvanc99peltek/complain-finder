@@ -22,8 +22,10 @@ You get the tweet text and the author's profile bio. Decide:
 4. fit: how likely is this author to be a Cleo Pay buyer?
    - "high": owns, runs or does finance for a business that pays many vendors or contractors, in any industry (hospitality, events, construction, agencies, property management, franchises, ecommerce, and so on)
    - "medium": an accountant, bookkeeper or fractional CFO who runs AP for clients, or a small business that pays only a few vendors
-   - "low": someone who only GETS paid through {{competitor}} (freelancer, vendor), an investor, a commentator, someone pitching their own product, or unclear
+   - "low": someone who only GETS paid through {{competitor}} (freelancer, vendor), an investor, a commentator, someone pitching their own product, or no sign of either side
    - Judge only from what the bio and tweet actually show. A vague word like "finance" or a joke bio is not evidence; "founder" alone is "medium" at most.
+   - The tweet itself is evidence. If the author says {{competitor}} pulled money from the wrong account, froze or locked their account, or delayed a payment they sent, they are on the paying side: "medium" at least, even when the bio is empty or unrelated. Saying they are leaving or switching away from {{competitor}} counts the same, unless they say they only get paid through it.
+   - A reply reacting to someone else's problem says nothing about the author's own side.
 
 5. suggestedReply: if isComplaint is true, a reply the Cleo founder could post from a personal account. Otherwise "".
    - Speak as a person, not a brand. Sound like a peer who has dealt with AP, casual and direct.

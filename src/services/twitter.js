@@ -8,7 +8,9 @@ const client = new TwitterApi(config.twitter.bearerToken).readOnly.v2;
 
 const excludeOurs = config.excludeAuthors.map((handle) => ` -from:${handle}`).join('');
 const BUCKETS = Object.fromEntries(
-  Object.entries(COMPETITORS).map(([bucket, c]) => [bucket, `${c.search} -is:retweet lang:en${excludeOurs}`])
+  Object.entries(COMPETITORS)
+    .filter(([bucket]) => !config.searchBuckets.length || config.searchBuckets.includes(bucket))
+    .map(([bucket, c]) => [bucket, `${c.search} -is:retweet lang:en${excludeOurs}`])
 );
 
 // Expanded links from the profile's website field and bio
