@@ -36,13 +36,30 @@ function normalizeTweet(tweet, includes, bucket) {
 
 const MAX_PAGES = 5;
 
-export async function searchQuery(query, bucket, sinceId) {
-  const params = {
-    max_results: 100,
-    'tweet.fields': 'author_id,created_at,text,conversation_id',
-    'user.fields': 'username,name,description,public_metrics,url,entities',
-    expansions: 'author_id',
-  };
+// Recent search rejects a since_id older than 7 days, which is what a long outage
+// leaves behind. Such a search starts over from now; scripts/backfill.js fills the gap.
+const RECENT_SEARCH_DAYS = 7;
+const X_EPOCH_MS = 1288834974657;
+const tweetTime = (id) => Number(BigInt(id) >> 22n) + X_EPOCH_MS;
+
+function usableSinceId(sinceId, bucket) {
+  if (!sinceId) return undefined;
+  const ageMs = Date.now() - tweetTime(sinceId);
+  // An hour of margin so a poll never sends one that expires in flight
+  if (ageMs < RECENT_SEARCH_DAYS * 24 * 3600 * 1000 - 3600 * 1000) return sinceId;
+  logger.warn({ bucket, since: new Date(tweetTime(sinceId)).toISOString() }, 'Last seen tweet is too old for recent search; starting from now');
+  return undefined;
+}
+
+const TWEET_PARAMS = {
+  'tweet.fields': 'author_id,created_at,text,conversation_id',
+  'user.fields': 'username,name,description,public_metrics,url,entities',
+  expansions: 'author_id',
+};
+
+export async function searchQuery(query, bucket, lastSeenId) {
+  const sinceId = usableSinceId(lastSeenId, bucket);
+  const params = { max_results: 100, ...TWEET_PARAMS };
   if (sinceId) params.since_id = sinceId;
 
   const result = await client.search(query, params);
@@ -59,6 +76,18 @@ export async function searchQuery(query, bucket, sinceId) {
   }
 
   return result.tweets.map((tweet) => normalizeTweet(tweet, result.includes, bucket));
+}
+
+// Full-archive search for backfills, from startTime to now, newest first
+export async function searchArchive(query, bucket, startTime, maxTweets) {
+  const result = await client.searchAll(query, { max_results: 100, start_time: startTime, ...TWEET_PARAMS });
+  while (!result.done && result.tweets.length < maxTweets) {
+    await result.fetchNext();
+  }
+  if (!result.done) {
+    logger.warn({ bucket, maxTweets }, 'Archive search hit the cap; older tweets were not fetched');
+  }
+  return result.tweets.slice(0, maxTweets).map((tweet) => normalizeTweet(tweet, result.includes, bucket));
 }
 
 export async function searchByBucket() {

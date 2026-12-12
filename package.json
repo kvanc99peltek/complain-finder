@@ -1,7 +1,7 @@
 {
   "name": "complain-finder",
   "version": "0.1.0",
-  "description": "Detect Bill.com and QuickBooks complaints on Twitter/X, classify them, and send Telegram notifications",
+  "description": "Find Bill.com, QuickBooks and 1099 complaints on X and leads on Reddit, classify them, and send Telegram notifications",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

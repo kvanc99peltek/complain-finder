@@ -20,7 +20,7 @@ const config = Object.freeze({
   },
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
-    model: process.env.OPENAI_MODEL || 'gpt-5.4-mini',
+    model: process.env.OPENAI_MODEL || 'gpt-5.4-nano',
   },
   telegram: {
     botToken: process.env.TELEGRAM_BOT_TOKEN,
@@ -30,6 +30,15 @@ const config = Object.freeze({
     // Optional: without it the LinkedIn lookup only uses links on the X profile
     apiKey: process.env.CONTEXT_DEV_API_KEY || '',
   },
+  monid: {
+    // Optional: without it the daily Reddit scan is off
+    apiKey: process.env.MONID_API_KEY || '',
+  },
+  // Where the daily Reddit digest goes; the scan stays off until it is set, so a
+  // digest never lands in the alert group by default
+  redditDigestChatId: process.env.REDDIT_DIGEST_CHAT_ID || '',
+  // Hour (America/New_York) the daily Reddit scan and digest run
+  redditScanHour: parseInt(process.env.REDDIT_SCAN_HOUR || '9', 10),
   // Our own and teammates' handles, so our replies never come back as leads
   excludeAuthors: (process.env.EXCLUDE_AUTHORS ?? 'kvnc99peltek,CleoPayments')
     .split(',')

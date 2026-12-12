@@ -23,6 +23,18 @@ const COMPETITORS = {
     // QuickBooks is ~60x Bill.com's volume, so only alert on authors who could buy
     minFit: 'medium',
   },
+  // Not a competitor: 1099 and W-9 pain from businesses that pay contractors.
+  // Phrases rather than "1099" alone, which is mostly contractors' own tax talk.
+  form1099: {
+    name: '1099 filing',
+    description: 'filing 1099s for vendors and contractors and collecting their W-9s',
+    search: '("filing 1099s" OR "file 1099s" OR "1099 season" OR "1099-NEC" OR "collecting W-9s" OR "chasing W-9s" OR "W-9s from")',
+    notes: [
+      '   - Count a business, bookkeeper or accountant struggling to collect W-9s, file 1099s, meet the deadline, fix errors or track contractor payments',
+      '   - Not complaints: contractors or freelancers asking about their own taxes, tax pros marketing filing services, and deadline reminders',
+    ].join('\n'),
+    minFit: 'medium',
+  },
 };
 
 export default COMPETITORS;

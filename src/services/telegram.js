@@ -90,6 +90,44 @@ export function buildAlert(tweet, { updates, handled } = {}) {
   return { text: lines.join('\n'), keyboard };
 }
 
+// Telegram rejects messages over 4096 characters
+const DIGEST_MAX_CHARS = 4000;
+
+// One message listing many leads, for the daily Reddit scan and X backfills, so a
+// batch never pings the group once per lead. items: { tag, fit, title, lead, url }.
+// Returns the message texts, split between items when the list is too long.
+export function buildDigest(heading, items) {
+  const blocks = items.map((item, i) => [
+    `${i + 1}. ${item.tag} · fit ${(item.fit || 'unknown').toUpperCase()}`,
+    `   ${clip(item.title.replace(/\s+/g, ' '), 200)}`,
+    ...(item.lead ? [`   👤 ${clip(item.lead, 200)}`] : []),
+    `   🔗 ${item.url}`,
+  ].join('\n'));
+
+  const messages = [];
+  let current = heading;
+  for (const block of blocks) {
+    if (current.length + block.length + 2 > DIGEST_MAX_CHARS) {
+      messages.push(current);
+      current = `${heading} (continued)`;
+    }
+    current += `\n\n${block}`;
+  }
+  messages.push(current);
+  return messages;
+}
+
+export async function sendDigest(heading, items, toChatId) {
+  for (const text of buildDigest(heading, items)) {
+    await bot.telegram.sendMessage(toChatId, text, { link_preview_options: { is_disabled: true } });
+  }
+}
+
+// For scripts: prints the digest instead of sending it
+export function printDigest(heading, items) {
+  console.log(buildDigest(heading, items).join('\n\n'));
+}
+
 export async function sendNotification(tweet) {
   const { text, keyboard } = buildAlert(tweet);
   const msg = await bot.telegram.sendMessage(chatId, text, {

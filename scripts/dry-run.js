@@ -2,11 +2,35 @@
 // Usage: npm run dry-run                         (the bot's own queries, last 7 days)
 //        npm run dry-run -- quickbooks           (one competitor's query)
 //        npm run dry-run -- quickbooks '<query>' (any X search query, classified as that competitor)
+//        npm run dry-run -- reddit               (the daily Reddit scan's searches, leads only)
 import { searchQuery, BUCKETS } from '../src/services/twitter.js';
-import { classifyTweet } from '../src/services/openai.js';
+import { classifyTweet, classifyRedditPost } from '../src/services/openai.js';
 import { findLinkedIn } from '../src/services/linkedin.js';
+import { searchReddit } from '../src/services/monid.js';
+import REDDIT_SEARCHES from '../src/reddit-searches.js';
 
 const [bucket, customQuery] = process.argv.slice(2);
+
+if (bucket === 'reddit') {
+  const seen = new Set();
+  for (const [group, queries] of Object.entries(REDDIT_SEARCHES)) {
+    for (const query of queries) {
+      const posts = (await searchReddit(query).catch((err) => {
+        console.log(`\n! "${query}" failed: ${err.message}`);
+        return [];
+      })).filter((p) => !seen.has(p.id));
+      posts.forEach((p) => seen.add(p.id));
+      for (const post of posts) {
+        const c = await classifyRedditPost(post);
+        if (!c.isLead) continue;
+        console.log(`\n[${group} | ${c.topic} | fit ${c.fit}] r/${post.subreddit}: ${post.title}`);
+        console.log(`  lead: ${c.lead}\n  why:  ${c.reasoning}\n  ${post.url}`);
+      }
+    }
+  }
+  console.log(`\n${seen.size} posts checked`);
+  process.exit(0);
+}
 if (bucket && !BUCKETS[bucket]) throw new Error(`Unknown competitor "${bucket}". Use one of: ${Object.keys(BUCKETS).join(', ')}`);
 const queries = bucket ? { [bucket]: customQuery || BUCKETS[bucket] } : BUCKETS;
 

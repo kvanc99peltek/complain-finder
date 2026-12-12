@@ -171,6 +171,67 @@ export function recordFailure(tweetId, errorMessage, { countAttempt = true } = {
   `).run(errorMessage, countAttempt ? 1 : 0, tweetId);
 }
 
+// Tweets from scripts/backfill.js: saved already classified, so the live poll
+// never picks them up, and with the status that says they went out in a digest.
+export function saveClassifiedTweet(tweet, classification, status) {
+  getDb().transaction(() => {
+    saveTweet(tweet);
+    updateClassification(tweet.id, classification);
+    updateStatus(tweet.id, status);
+  })();
+}
+
+export function hasSeenRedditPost(postId) {
+  return !!getDb().prepare('SELECT 1 FROM reddit_posts WHERE id = ?').get(postId);
+}
+
+export function saveRedditPost(post) {
+  return getDb().prepare(`
+    INSERT OR IGNORE INTO reddit_posts (id, url, subreddit, author, title, text, posted_at, search_group, search_query)
+    VALUES (@id, @url, @subreddit, @author, @title, @text, @postedAt, @searchGroup, @searchQuery)
+  `).run(post);
+}
+
+export function getPendingRedditPosts(maxAttempts) {
+  return getDb().prepare(`
+    SELECT * FROM reddit_posts WHERE status IN ('new', 'error') AND attempts < ? ORDER BY id ASC
+  `).all(maxAttempts);
+}
+
+export function updateRedditClassification(postId, c) {
+  return getDb().prepare(`
+    UPDATE reddit_posts
+    SET is_lead = @isLead, topic = @topic, fit = @fit, lead = @lead, reasoning = @reasoning, status = 'classified'
+    WHERE id = @id
+  `).run({
+    id: postId,
+    isLead: c.isLead ? 1 : 0,
+    topic: c.topic ?? null,
+    fit: c.fit ?? null,
+    lead: c.lead ?? null,
+    reasoning: c.reasoning ?? null,
+  });
+}
+
+export function recordRedditFailure(postId) {
+  return getDb().prepare(`UPDATE reddit_posts SET status = 'error', attempts = attempts + 1 WHERE id = ?`).run(postId);
+}
+
+// Leads not yet sent in a digest
+export function getUndigestedRedditLeads(fits) {
+  const placeholders = fits.map(() => '?').join(', ');
+  return getDb().prepare(`
+    SELECT * FROM reddit_posts
+    WHERE status = 'classified' AND is_lead = 1 AND fit IN (${placeholders})
+    ORDER BY id ASC
+  `).all(...fits);
+}
+
+export function markRedditDigested(postIds) {
+  const stmt = getDb().prepare(`UPDATE reddit_posts SET status = 'digested', digested_at = datetime('now') WHERE id = ?`);
+  getDb().transaction(() => postIds.forEach((id) => stmt.run(id)))();
+}
+
 export function getLastSinceId(bucket) {
   const row = getDb().prepare(
     'SELECT id FROM tweets WHERE search_bucket = ? ORDER BY id DESC LIMIT 1'
