@@ -4,6 +4,7 @@ import logger from './utils/logger.js';
 import { initDatabase, closeDatabase } from './db/database.js';
 import { startBot, stopBot } from './services/telegram.js';
 import { runPollCycle } from './jobs/poll.js';
+import { runRedditScan } from './jobs/reddit.js';
 
 async function main() {
   logger.info('Starting Complain Finder v0');
@@ -28,6 +29,21 @@ async function main() {
   });
 
   logger.info({ intervalMinutes: config.pollIntervalMinutes }, 'Poll cron scheduled');
+
+  if (config.monid.apiKey) {
+    cron.schedule(
+      `0 ${config.redditScanHour} * * *`,
+      () => {
+        runRedditScan().catch((err) => {
+          logger.error({ err: err.message }, 'Reddit scan failed');
+        });
+      },
+      { timezone: 'America/New_York' }
+    );
+    logger.info({ hour: config.redditScanHour }, 'Daily Reddit scan scheduled');
+  } else {
+    logger.warn('MONID_API_KEY is not set; the daily Reddit scan is off');
+  }
 }
 
 function shutdown(signal) {

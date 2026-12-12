@@ -30,6 +30,12 @@ const config = Object.freeze({
     // Optional: without it the LinkedIn lookup only uses links on the X profile
     apiKey: process.env.CONTEXT_DEV_API_KEY || '',
   },
+  monid: {
+    // Optional: without it the daily Reddit scan is off
+    apiKey: process.env.MONID_API_KEY || '',
+  },
+  // Hour (America/New_York) the daily Reddit scan and digest run
+  redditScanHour: parseInt(process.env.REDDIT_SCAN_HOUR || '9', 10),
   // Our own and teammates' handles, so our replies never come back as leads
   excludeAuthors: (process.env.EXCLUDE_AUTHORS ?? 'kvnc99peltek,CleoPayments')
     .split(',')

@@ -22,12 +22,12 @@ const MAX_ATTEMPTS = 5;
 const MAX_PER_CYCLE = 300;
 const FIT_RANK = { low: 1, medium: 2, high: 3 };
 
-function meetsMinSeverity(severity) {
+export function meetsMinSeverity(severity) {
   const min = SEVERITY_RANK[config.minSeverity] || 2;
   return (SEVERITY_RANK[severity] || 0) >= min;
 }
 
-function meetsMinFit(tweet, fit) {
+export function meetsMinFit(tweet, fit) {
   const min = FIT_RANK[COMPETITORS[tweet.searchBucket]?.minFit] || 1;
   return (FIT_RANK[fit] || 0) >= min;
 }

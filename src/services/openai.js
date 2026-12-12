@@ -17,6 +17,7 @@ function classifyPrompt(bucket) {
     .replaceAll('{{description}}', c.description);
 }
 const linkedinMatchPrompt = loadPrompt('linkedin-match.txt');
+const redditClassifyPrompt = loadPrompt('reddit-classify.txt');
 
 async function completeJson(systemPrompt, userContent) {
   const response = await openai.chat.completions.create({
@@ -54,6 +55,11 @@ export async function classifyTweet(tweet) {
     logger.error({ err: err.message }, 'Classification failed');
     throw err;
   }
+}
+
+export async function classifyRedditPost(post) {
+  const userContent = `Subreddit: r/${post.subreddit}\nTitle: ${post.title}\n\nText: ${post.text || '(not available)'}`;
+  return completeJson(redditClassifyPrompt, userContent);
 }
 
 // Picks which LinkedIn search result, if any, is the tweet's author.

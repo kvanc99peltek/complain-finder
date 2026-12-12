@@ -70,7 +70,7 @@ function fakeTelegram({ editFails = false } = {}) {
 const metric = (name) => queries.getDailyMetrics()[name];
 
 test('migrations run to the latest version', () => {
-  assert.equal(getDb().pragma('user_version', { simple: true }), 5);
+  assert.equal(getDb().pragma('user_version', { simple: true }), 6);
 });
 
 test('a new thread with several complaints alerts once, for the most severe one', async () => {
