@@ -117,10 +117,15 @@ export function buildDigest(heading, items) {
   return messages;
 }
 
-export async function sendDigest(heading, items) {
+export async function sendDigest(heading, items, toChatId) {
   for (const text of buildDigest(heading, items)) {
-    await bot.telegram.sendMessage(chatId, text, { link_preview_options: { is_disabled: true } });
+    await bot.telegram.sendMessage(toChatId, text, { link_preview_options: { is_disabled: true } });
   }
+}
+
+// For scripts: prints the digest instead of sending it
+export function printDigest(heading, items) {
+  console.log(buildDigest(heading, items).join('\n\n'));
 }
 
 export async function sendNotification(tweet) {

@@ -1,12 +1,13 @@
 // Fills a gap in one X search after an outage, from the given time to now, and
-// sends the complaints that qualify as one Telegram digest instead of an alert each.
+// prints the complaints that qualify as one digest. --send-to <chat id> sends it to
+// that Telegram chat instead; it never goes to the alert group unless named.
 // The tweets are saved already classified, so the running bot never alerts them.
 // Full-archive search costs X credits per tweet read: check the count first with
 // --count, which reads none.
-// Usage: node scripts/backfill.js billcom 2026-10-21T16:00:00Z [--count]
+// Usage: node scripts/backfill.js billcom 2026-10-21T16:00:00Z [--count | --send-to <chat id>]
 import { searchArchive, BUCKETS } from '../src/services/twitter.js';
 import { classifyTweet } from '../src/services/openai.js';
-import { sendDigest } from '../src/services/telegram.js';
+import { sendDigest, printDigest } from '../src/services/telegram.js';
 import { meetsMinSeverity, meetsMinFit } from '../src/jobs/poll.js';
 import { initDatabase, closeDatabase } from '../src/db/database.js';
 import { hasSeenTweet, saveClassifiedTweet } from '../src/db/queries.js';
@@ -14,7 +15,7 @@ import COMPETITORS from '../src/competitors.js';
 import config from '../src/config.js';
 
 const MAX_TWEETS = 1000;
-const [bucket, startTime, flag] = process.argv.slice(2);
+const [bucket, startTime, flag, sendTo] = process.argv.slice(2);
 if (!BUCKETS[bucket]) throw new Error(`Unknown competitor "${bucket}". Use one of: ${Object.keys(BUCKETS).join(', ')}`);
 if (!startTime || Number.isNaN(Date.parse(startTime))) throw new Error('Pass a start time, e.g. 2026-10-21T16:00:00Z');
 
@@ -60,7 +61,8 @@ const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short',
 if (qualified.length > 0) {
   const fitRank = { high: 0, medium: 1, low: 2 };
   qualified.sort((a, b) => fitRank[a.fit] - fitRank[b.fit]);
-  await sendDigest(
+  const deliver = flag === '--send-to' ? (heading, items) => sendDigest(heading, items, sendTo) : printDigest;
+  await deliver(
     `📋 Missed ${COMPETITORS[bucket].name} complaints · ${day(startTime)} to ${day(new Date())} · ${qualified.length}`,
     qualified.map((t) => ({
       tag: `${day(t.createdAt)} · ${(t.severity || '').toUpperCase()}`,
@@ -71,6 +73,6 @@ if (qualified.length > 0) {
     }))
   );
 }
-console.log(`${qualified.length} qualified, sent as one digest; ${failed} failed to classify`);
+console.log(`${qualified.length} qualified; ${failed} failed to classify`);
 closeDatabase();
 process.exit(0);

@@ -30,7 +30,7 @@ async function main() {
 
   logger.info({ intervalMinutes: config.pollIntervalMinutes }, 'Poll cron scheduled');
 
-  if (config.monid.apiKey) {
+  if (config.monid.apiKey && config.redditDigestChatId) {
     cron.schedule(
       `0 ${config.redditScanHour} * * *`,
       () => {
@@ -42,7 +42,7 @@ async function main() {
     );
     logger.info({ hour: config.redditScanHour }, 'Daily Reddit scan scheduled');
   } else {
-    logger.warn('MONID_API_KEY is not set; the daily Reddit scan is off');
+    logger.warn('MONID_API_KEY or REDDIT_DIGEST_CHAT_ID is not set; the daily Reddit scan is off');
   }
 }
 

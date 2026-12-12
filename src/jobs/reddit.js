@@ -1,6 +1,7 @@
 import { searchReddit } from '../services/monid.js';
 import { classifyRedditPost } from '../services/openai.js';
 import { sendDigest } from '../services/telegram.js';
+import config from '../config.js';
 import {
   hasSeenRedditPost,
   saveRedditPost,
@@ -24,7 +25,7 @@ const TOPIC_TAGS = { 1099: '1099', competitor: 'Competitor', shopping: 'Shopping
 export async function runRedditScan({
   search = searchReddit,
   classify = classifyRedditPost,
-  send = sendDigest,
+  send = (heading, items) => sendDigest(heading, items, config.redditDigestChatId),
   date = new Date(),
 } = {}) {
   let found = 0;
