@@ -15,18 +15,17 @@ async function main() {
   // Run first poll immediately
   await runPollCycle();
 
-  // Schedule recurring polls (skip midnight–8am EST to save API costs)
-  const cronExpr = `*/${config.pollIntervalMinutes} * * * *`;
-  cron.schedule(cronExpr, () => {
-    const estHour = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false });
-    if (parseInt(estHour, 10) < 8) {
-      logger.debug('Skipping poll — outside active hours (midnight–8am EST)');
-      return;
-    }
-    runPollCycle().catch((err) => {
-      logger.error({ err: err.message }, 'Scheduled poll failed');
-    });
-  });
+  // Recurring polls 8am to midnight ET, Monday to Saturday. Quiet hours and
+  // Sundays pile up into the next poll, which pages through them.
+  cron.schedule(
+    `*/${config.pollIntervalMinutes} 8-23 * * 1-6`,
+    () => {
+      runPollCycle().catch((err) => {
+        logger.error({ err: err.message }, 'Scheduled poll failed');
+      });
+    },
+    { timezone: 'America/New_York' }
+  );
 
   logger.info({ intervalMinutes: config.pollIntervalMinutes }, 'Poll cron scheduled');
 

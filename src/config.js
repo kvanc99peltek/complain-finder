@@ -49,6 +49,9 @@ const config = Object.freeze({
     .split(',')
     .map((bucket) => bucket.trim())
     .filter(Boolean),
+  // X bills per tweet returned. The cost is measured: $5.11 bought 378 tweets on 2026-12-12.
+  xMonthlyBudgetUsd: parseFloat(process.env.X_MONTHLY_BUDGET_USD || '5'),
+  xCostPerTweetUsd: parseFloat(process.env.X_COST_PER_TWEET_USD || '0.0135'),
   pollIntervalMinutes: parseInt(process.env.POLL_INTERVAL_MINUTES || '30', 10),
   minSeverity: process.env.MIN_SEVERITY || 'medium',
   // An author alerted this recently updates that alert instead of pinging again; 0 turns it off

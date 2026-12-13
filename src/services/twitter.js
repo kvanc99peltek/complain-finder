@@ -1,7 +1,7 @@
 import { TwitterApi } from 'twitter-api-v2';
 import config from '../config.js';
 import logger from '../utils/logger.js';
-import { getLastSinceId } from '../db/queries.js';
+import { getLastSinceId, addMetric, getMonthTotal } from '../db/queries.js';
 import COMPETITORS from '../competitors.js';
 
 const client = new TwitterApi(config.twitter.bearerToken).readOnly.v2;
@@ -37,6 +37,14 @@ function normalizeTweet(tweet, includes, bucket) {
 }
 
 const MAX_PAGES = 5;
+// X refuses max_results below 10
+const MIN_PAGE = 10;
+
+// Tweets the monthly budget still allows
+export function tweetsLeftThisMonth() {
+  const allowed = Math.floor(config.xMonthlyBudgetUsd / config.xCostPerTweetUsd);
+  return Math.max(0, allowed - getMonthTotal('tweets_read'));
+}
 
 // Recent search rejects a since_id older than 7 days, which is what a long outage
 // leaves behind. Such a search starts over from now; scripts/backfill.js fills the gap.
@@ -59,9 +67,9 @@ const TWEET_PARAMS = {
   expansions: 'author_id',
 };
 
-export async function searchQuery(query, bucket, lastSeenId) {
+export async function searchQuery(query, bucket, lastSeenId, cap = 100 * MAX_PAGES) {
   const sinceId = usableSinceId(lastSeenId, bucket);
-  const params = { max_results: 100, ...TWEET_PARAMS };
+  const params = { max_results: Math.min(100, cap), ...TWEET_PARAMS };
   if (sinceId) params.since_id = sinceId;
 
   const result = await client.search(query, params);
@@ -70,9 +78,12 @@ export async function searchQuery(query, bucket, lastSeenId) {
   // them. Without a since_id (first run) one page is enough of the backlog.
   if (sinceId) {
     for (let page = 1; page < MAX_PAGES && !result.done; page++) {
-      await result.fetchNext();
+      const left = cap - result.tweets.length;
+      if (left < MIN_PAGE) break;
+      await result.fetchNext(Math.min(100, left));
     }
   }
+  addMetric('tweets_read', result.tweets.length);
   if (sinceId && !result.done) {
     logger.warn({ bucket }, 'More new tweets than one poll fetches; older ones were not fetched');
   }
@@ -86,6 +97,7 @@ export async function searchArchive(query, bucket, startTime, maxTweets) {
   while (!result.done && result.tweets.length < maxTweets) {
     await result.fetchNext();
   }
+  addMetric('tweets_read', result.tweets.length);
   if (!result.done) {
     logger.warn({ bucket, maxTweets }, 'Archive search hit the cap; older tweets were not fetched');
   }
@@ -97,8 +109,13 @@ export async function searchByBucket() {
   const seenIds = new Set();
 
   for (const [bucket, query] of Object.entries(BUCKETS)) {
+    const left = tweetsLeftThisMonth();
+    if (left < MIN_PAGE) {
+      logger.warn({ budgetUsd: config.xMonthlyBudgetUsd }, 'Monthly X budget used up; searches resume next month');
+      break;
+    }
     try {
-      const tweets = await searchQuery(query, bucket, getLastSinceId(bucket));
+      const tweets = await searchQuery(query, bucket, getLastSinceId(bucket), Math.min(left, 100 * MAX_PAGES));
 
       for (const tweet of tweets) {
         if (seenIds.has(tweet.id)) continue;

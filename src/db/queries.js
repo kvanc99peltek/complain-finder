@@ -254,6 +254,21 @@ export function incrementMetric(metric) {
   `).run(today);
 }
 
+export function addMetric(metric, count) {
+  if (!count) return;
+  const today = new Date().toISOString().slice(0, 10);
+  getDb().prepare(`
+    INSERT INTO daily_metrics (date, ${metric}) VALUES (?, ?)
+    ON CONFLICT(date) DO UPDATE SET ${metric} = ${metric} + excluded.${metric}
+  `).run(today, count);
+}
+
+// Calendar month in UTC, which is how the dates are stored
+export function getMonthTotal(metric) {
+  const month = new Date().toISOString().slice(0, 7);
+  return getDb().prepare(`SELECT COALESCE(SUM(${metric}), 0) AS total FROM daily_metrics WHERE date LIKE ?`).get(`${month}-%`).total;
+}
+
 export function getDailyMetrics(date) {
   const d = date || new Date().toISOString().slice(0, 10);
   return getDb().prepare('SELECT * FROM daily_metrics WHERE date = ?').get(d) || {
@@ -267,5 +282,6 @@ export function getDailyMetrics(date) {
     false_positives: 0,
     errors: 0,
     alert_updates: 0,
+    tweets_read: 0,
   };
 }
