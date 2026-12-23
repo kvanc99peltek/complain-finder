@@ -8,10 +8,10 @@ Decide:
 
 1. isLead: does this post point to a business that could buy Cleo Pay? It does when:
    - A business, bookkeeper or accountant struggles with 1099s or W-9s for the contractors or vendors they pay
-   - Someone complains about Bill.com, QuickBooks bill pay or payments, Melio, Tipalti or similar, from the paying side
+   - Someone complains about Bill.com, Ramp (the corporate card and bill pay company), QuickBooks bill pay or payments, Melio, Tipalti or similar, from the paying side. Price increases, new fees, held payments, frozen accounts, bad support and asking what others use instead all count
    - Someone is shopping for AP, bill pay or vendor payment software
    - A vendor, contractor or performer says a business (venue, festival, promoter, agency, company) has not paid them. The lead is that business, not the poster
-   It does not when the post is a contractor or freelancer asking about their own taxes, a homeowner hiring a contractor for their own home, a job ad, marketing for a tax or software service, news with no business named or implied, or a personal matter.
+   It does not when the post is a contractor or freelancer asking about their own taxes, a homeowner hiring a contractor for their own home, a job ad, marketing for a tax or software service, news with no business named or implied, a job seeker or employee talking about working at one of these companies, another meaning of the word (Ramp Network crypto, airport ramps, card games, a household bill), or a personal matter.
 
 2. topic: "1099" | "competitor" | "shopping" | "unpaid_vendor" | "other"
 

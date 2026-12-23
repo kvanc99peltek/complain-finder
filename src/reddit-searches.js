@@ -3,7 +3,7 @@
 // list runs once a day and must stay under the free tier's 50 calls an hour.
 //
 // Groups run in this order and the digest lists them in this order: 1099 first
-// through filing season.
+// through filing season. REDDIT_GROUPS picks which ones run.
 const REDDIT_SEARCHES = {
   '1099': [
     'filing 1099s',
@@ -18,9 +18,25 @@ const REDDIT_SEARCHES = {
     'W-9 vendors',
     '1099 software',
   ],
-  competitor: [
+  billcom: [
     'bill.com',
     'billcom',
+    'bill.com support',
+    'bill.com payment',
+    'bill.com ACH',
+  ],
+  // "ramp" alone is mostly card games, airports and job posts
+  ramp: [
+    'ramp card',
+    'ramp bill pay',
+    'ramp fee',
+    'ramp renewal',
+    'ramp support',
+    'ramp alternatives',
+    'ramp expensify',
+    'ramp brex',
+  ],
+  competitor: [
     'quickbooks bill pay',
     'quickbooks payments hold',
     'melio',
