@@ -57,6 +57,13 @@ test('sends medium and high leads once, in one digest', async () => {
   assert.equal(quiet.digests.length, 0);
 });
 
+test('scans only the chosen groups', async () => {
+  const queries = [];
+  await runRedditScan({ ...fakes([]), groups: ['ramp'], search: async (query) => { queries.push(query); return []; } });
+  assert.ok(queries.length > 0);
+  assert.ok(queries.every((query) => query.startsWith('ramp ')));
+});
+
 test('a failed send keeps the leads for the next digest', async () => {
   const failing = { ...fakes([post('e', 'lead: 1099-NEC')]), send: async () => { throw new Error('Telegram down'); } };
   await assert.rejects(runRedditScan(failing));

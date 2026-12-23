@@ -39,6 +39,11 @@ const config = Object.freeze({
   redditDigestChatId: process.env.REDDIT_DIGEST_CHAT_ID || '',
   // Hour (America/New_York) the daily Reddit scan and digest run
   redditScanHour: parseInt(process.env.REDDIT_SCAN_HOUR || '9', 10),
+  // Keys from reddit-searches.js to scan; empty scans all
+  redditGroups: (process.env.REDDIT_GROUPS || '')
+    .split(',')
+    .map((group) => group.trim())
+    .filter(Boolean),
   // Our own and teammates' handles, so our replies never come back as leads
   excludeAuthors: (process.env.EXCLUDE_AUTHORS ?? 'kvnc99peltek,CleoPayments')
     .split(',')

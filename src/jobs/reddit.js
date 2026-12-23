@@ -27,9 +27,13 @@ export async function runRedditScan({
   classify = classifyRedditPost,
   send = (heading, items) => sendDigest(heading, items, config.redditDigestChatId),
   date = new Date(),
+  groups = config.redditGroups,
 } = {}) {
+  const unknown = groups.filter((group) => !REDDIT_SEARCHES[group]);
+  if (unknown.length > 0) logger.warn({ unknown }, 'Unknown Reddit groups in REDDIT_GROUPS');
   let found = 0;
   for (const [group, queries] of Object.entries(REDDIT_SEARCHES)) {
+    if (groups.length > 0 && !groups.includes(group)) continue;
     for (const query of queries) {
       try {
         for (const post of await search(query)) {
